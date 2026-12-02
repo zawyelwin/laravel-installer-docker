@@ -18,6 +18,10 @@ case "$1" in
         shift
         exec php artisan "$@"
         ;;
+    "cargo")
+        shift
+        exec cargo "$@"
+        ;;
     "laravel")
         shift
         exec laravel "$@"

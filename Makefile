@@ -4,7 +4,7 @@
 IMAGE_NAME ?= zylwin/laravel-installer
 DOCKERFILE ?= Dockerfile
 CONTEXT ?= .
-INSTALLER_VERSION ?= "5.33.0"
+CLI_VERSION ?= "0.3.0"
 PLATFORMS ?= linux/amd64,linux/arm64
 BUILDER ?= laravel-installer-builder
 
@@ -16,15 +16,15 @@ prep:
 	@docker info > /dev/null || (echo "$(RED)Docker daemon is not running, please start docker"; exit 1)
 
 build: prep ## Build a local single-arch image for testing
-	docker build --build-arg INSTALLER_VERSION=$(INSTALLER_VERSION) -t $(IMAGE_NAME):$(INSTALLER_VERSION) -t $(IMAGE_NAME):latest -f $(DOCKERFILE) $(CONTEXT)
+	docker build --build-arg CLI_VERSION=$(CLI_VERSION) -t $(IMAGE_NAME):cli-$(CLI_VERSION) -t $(IMAGE_NAME):latest -f $(DOCKERFILE) $(CONTEXT)
 
 builder: prep ## Create and select the buildx builder for multi-arch builds
 	@docker buildx inspect $(BUILDER) > /dev/null 2>&1 || docker buildx create --name $(BUILDER) --driver docker-container
 	@docker buildx use $(BUILDER)
 
 push: builder ## Build and push multi-arch images (amd64 + arm64) to docker hub
-	docker buildx build --platform $(PLATFORMS) --build-arg INSTALLER_VERSION=$(INSTALLER_VERSION) \
-		-t $(IMAGE_NAME):$(INSTALLER_VERSION) -t $(IMAGE_NAME):latest \
+	docker buildx build --platform $(PLATFORMS) --build-arg CLI_VERSION=$(CLI_VERSION) \
+		-t $(IMAGE_NAME):cli-$(CLI_VERSION) -t $(IMAGE_NAME):latest \
 		-f $(DOCKERFILE) --push $(CONTEXT)
 
 
