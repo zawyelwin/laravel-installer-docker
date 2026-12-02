@@ -13,7 +13,46 @@ env:
   IMAGE_NAME: zylwin/laravel-installer
 
 jobs:
+  smoke-test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build image for testing
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: laravel-installer:test
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Check bundled tools
+        run: |
+          docker run --rm laravel-installer:test --version | grep '^Laravel CLI '
+          docker run --rm --entrypoint bash laravel-installer:test -c \
+            'php -v && composer --version && node -v && npm -v && cargo --version'
+
+      - name: Create a PHP application
+        run: |
+          docker run --rm laravel-installer:test bash -c \
+            'cd /tmp && laravel new php-app --php --database sqlite --no-authentication --pest --npm --no-boost < /dev/null \
+              && cd php-app && php artisan --version'
+
+      - name: Create a Rust application
+        run: |
+          docker run --rm laravel-installer:test bash -c \
+            'cd /tmp && laravel new rust-app --rust < /dev/null && test -f rust-app/Cargo.toml'
+
   build-and-push:
+    needs: smoke-test
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -31,12 +70,12 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
-      - name: Extract installer version from Makefile
+      - name: Extract Laravel CLI version from Makefile
         id: version
         run: |
-          INSTALLER_VERSION=$(grep -o 'INSTALLER_VERSION ?= "[^"]*"' Makefile | sed 's/INSTALLER_VERSION ?= "\(.*\)"/\1/')
-          echo "version=$INSTALLER_VERSION" >> $GITHUB_OUTPUT
-          echo "Extracted version: $INSTALLER_VERSION"
+          CLI_VERSION=$(grep -o 'CLI_VERSION ?= "[^"]*"' Makefile | sed 's/CLI_VERSION ?= "\(.*\)"/\1/')
+          echo "version=$CLI_VERSION" >> $GITHUB_OUTPUT
+          echo "Extracted version: $CLI_VERSION"
 
       - name: Docker metadata
         id: meta
@@ -49,7 +88,7 @@ jobs:
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=raw,value=latest,enable={{is_default_branch}}
-            type=raw,value=${{ steps.version.outputs.version }}
+            type=raw,value=cli-${{ steps.version.outputs.version }}
 
       - name: Login to Docker Hub
         if: github.event_name != 'pull_request'
@@ -69,7 +108,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
           build-args: |
-            INSTALLER_VERSION=${{ steps.version.outputs.version }}
+            CLI_VERSION=${{ steps.version.outputs.version }}
 
       - name: Image digest
         if: github.event_name != 'pull_request'

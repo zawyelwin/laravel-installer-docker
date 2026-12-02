@@ -36,9 +36,10 @@ To enable automatic pushing of Docker images to Docker Hub, you need to configur
 
 **What it does:**
 - Builds multi-platform Docker images (linux/amd64, linux/arm64)
-- Extracts the Laravel Installer version from the Makefile
+- Extracts the Laravel CLI version from the Makefile
 - Pushes images to Docker Hub on non-PR events
-- Creates tags: `latest`, version number, and git refs
+- Runs a smoke test first (bundled tools, `laravel new --php`, `laravel new --rust`) and only publishes if it passes
+- Creates tags: `latest`, `cli-<CLI version>`, semver tags from git tags, and git refs
 - Uses GitHub Actions cache for faster builds
 
 ### 2. Lint and Validate (`lint.yml`)
@@ -57,7 +58,7 @@ To enable automatic pushing of Docker images to Docker Hub, you need to configur
 **What it does:**
 - Creates a GitHub Release with automatic changelog
 - Includes Docker image tag and usage instructions
-- Extracts Laravel Installer version from Makefile
+- Extracts Laravel CLI version from Makefile
 
 ## Workflow Status Badges
 
@@ -68,14 +69,22 @@ Add these badges to your README.md:
 [![Lint](https://github.com/zawyelwin/laravel-installer-docker/actions/workflows/lint.yml/badge.svg)](https://github.com/zawyelwin/laravel-installer-docker/actions/workflows/lint.yml)
 ```
 
-## Updating the Laravel Installer Version
+### 4. Check Laravel CLI Release (`check-installer-release.yml`)
 
-When a new version of Laravel Installer is released:
+**Triggers:** Daily schedule, manual dispatch
 
-1. Update the `INSTALLER_VERSION` in the `Makefile`
-2. Create a git tag: `git tag -a v5.25.0 -m "Update to Laravel Installer 5.25.0"`
-3. Push the tag: `git push origin v5.25.0`
-4. The workflows will automatically build and push the new version
+**What it does:**
+- Checks `laravel/cli-releases` for a new Laravel CLI release
+- Opens a PR bumping `CLI_VERSION` in the `Dockerfile` and `Makefile`
+
+## Updating the Laravel CLI Version
+
+When a new version of the Laravel CLI is released, the daily check opens a PR for it. To do it by hand:
+
+1. Update `CLI_VERSION` in the `Makefile` and the `Dockerfile`
+2. Merge to `main`; the image is published as `latest` and `cli-<version>`
+3. To cut a release of this image, tag it: `git tag -a v2.0.1 -m "Release v2.0.1"`
+4. Push the tag: `git push origin v2.0.1`; the workflows publish `2.0.1` and `2.0` and create the GitHub Release
 
 ## Testing Workflows Locally
 

@@ -22,7 +22,7 @@ jobs:
           dockerfile: Dockerfile
           verbose: true
           failure-threshold: warning
-          ignore: DL3018 # DL3018 (pin apk package versions) is ignored
+          ignore: DL3008 # DL3008 (pin apt package versions) is ignored
 
   shellcheck:
     name: Shell Script Lint
@@ -62,8 +62,8 @@ jobs:
             exit 1
           fi
           
-          if ! grep -q "ARG INSTALLER_VERSION" Dockerfile; then
-            echo "❌ Dockerfile missing INSTALLER_VERSION build arg"
+          if ! grep -q "ARG CLI_VERSION" Dockerfile; then
+            echo "❌ Dockerfile missing CLI_VERSION build arg"
             exit 1
           fi
           
