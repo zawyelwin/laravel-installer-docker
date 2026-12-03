@@ -4,7 +4,7 @@ FROM rust:1.100-slim-trixie AS rust
 FROM php:8.5-cli-trixie
 
 # Laravel CLI version (https://github.com/laravel/cli-releases)
-ARG CLI_VERSION="0.3.0"
+ARG CLI_VERSION="0.4.0"
 ARG TARGETARCH
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
