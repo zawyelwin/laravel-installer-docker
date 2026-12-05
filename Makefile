@@ -4,7 +4,7 @@
 IMAGE_NAME ?= zylwin/laravel-installer
 DOCKERFILE ?= Dockerfile
 CONTEXT ?= .
-CLI_VERSION ?= "0.5.0"
+CLI_VERSION ?= "0.5.1"
 PLATFORMS ?= linux/amd64,linux/arm64
 BUILDER ?= laravel-installer-builder
 
